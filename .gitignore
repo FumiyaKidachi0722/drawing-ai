@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+.next/
+.env*
+!.env.local.example
+*.tsbuildinfo
+public/pdf.worker.min.mjs
+playwright-report/
+test-results/
+public/pdf-assets/
+.next-e2e/

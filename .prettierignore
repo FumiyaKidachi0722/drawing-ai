@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+public/pdf.worker.min.mjs
+public/pdf-assets/
+playwright-report/
+test-results/
+next-env.d.ts
+package-lock.json
+AGENTS.md
+CLAUDE.md
+.next-e2e/
