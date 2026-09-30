@@ -1,0 +1,201 @@
+{
+  "drawing": {
+    "name": "Sample Architectural Floor Plan",
+    "drawing_no": "A-101",
+    "revision": "P02",
+    "scale": "1:50",
+    "units": "mm",
+    "overall_dimensions_mm": {
+      "width": 12000,
+      "height": 9000
+    }
+  },
+  "rooms": [
+    {
+      "room_no": "101",
+      "name": "LIVING / DINING",
+      "area_m2": 34.8
+    },
+    {
+      "room_no": "102",
+      "name": "ENTRY",
+      "area_m2": 4.5
+    },
+    {
+      "room_no": "103",
+      "name": "UTILITY",
+      "area_m2": 3.2
+    },
+    {
+      "room_no": "104",
+      "name": "HALL",
+      "area_m2": 7.1
+    },
+    {
+      "room_no": "105",
+      "name": "BATH",
+      "area_m2": 5.8
+    },
+    {
+      "room_no": "106",
+      "name": "WC",
+      "area_m2": 2.2
+    },
+    {
+      "room_no": "107",
+      "name": "PANTRY",
+      "area_m2": 2.8
+    },
+    {
+      "room_no": "201",
+      "name": "BEDROOM 1",
+      "area_m2": 13.6
+    },
+    {
+      "room_no": "202",
+      "name": "BEDROOM 2",
+      "area_m2": 12.9
+    }
+  ],
+  "wall_types": [
+    {
+      "tag": "WT-A",
+      "type": "EXT WALL",
+      "description": "RC 180 + INS 50 + GB-R 12.5",
+      "thickness_mm": 242.5
+    },
+    {
+      "tag": "WT-B",
+      "type": "INT WALL",
+      "description": "LGS 65 + GB-R 12.5 x2 SIDE",
+      "thickness_mm": 115
+    },
+    {
+      "tag": "WT-C",
+      "type": "INT WALL",
+      "description": "LGS 50 + GB-R 12.5 EA SIDE",
+      "thickness_mm": 75
+    },
+    {
+      "tag": "WT-D",
+      "type": "FIRE WALL",
+      "description": "LGS 75 + FIRE GB 15 x2 EA SIDE",
+      "thickness_mm": 135
+    }
+  ],
+  "doors": [
+    {
+      "tag": "D01",
+      "size": "900x2100",
+      "material": "STEEL"
+    },
+    {
+      "tag": "D02",
+      "size": "900x2100",
+      "material": "WOOD"
+    },
+    {
+      "tag": "D03",
+      "size": "800x2100",
+      "material": "WOOD"
+    },
+    {
+      "tag": "D04",
+      "size": "800x2100",
+      "material": "WOOD"
+    },
+    {
+      "tag": "D05",
+      "size": "750x2000",
+      "material": "ALUM"
+    },
+    {
+      "tag": "D06",
+      "size": "700x2000",
+      "material": "WOOD"
+    },
+    {
+      "tag": "D07",
+      "size": "700x2000",
+      "material": "WOOD"
+    },
+    {
+      "tag": "D08",
+      "size": "700x2000",
+      "material": "WOOD"
+    }
+  ],
+  "windows": [
+    {
+      "tag": "W01",
+      "size": "2000x1500",
+      "material": "ALUM"
+    },
+    {
+      "tag": "W02",
+      "size": "2000x1200",
+      "material": "ALUM"
+    },
+    {
+      "tag": "W03",
+      "size": "1400x1200",
+      "material": "ALUM"
+    },
+    {
+      "tag": "W04",
+      "size": "1400x1400",
+      "material": "ALUM"
+    }
+  ],
+  "dimension_labels": [
+    "12000",
+    "9000",
+    "6800",
+    "5200",
+    "4000",
+    "3500",
+    "2500",
+    "3000",
+    "2000"
+  ],
+  "section_callouts": [
+    "A/A-301"
+  ],
+  "detail_callouts": [
+    "3/A-501"
+  ],
+  "level_markers": [
+    "FFL +0.000",
+    "SL -0.150"
+  ],
+  "ocr_stress_text": [
+    "VERIFY OPENING / ON SITE",
+    "THK=100 / FIRE RATED",
+    "TYP. / SEE NOTE 4"
+  ],
+  "notes": [
+    "1. ALL DIMENSIONS ARE IN MILLIMETERS.",
+    "2. DO NOT SCALE DRAWINGS.",
+    "3. VERIFY SITE DIMENSIONS BEFORE WORK.",
+    "4. FIRE RATED PARTITIONS TO FULL HEIGHT.",
+    "5. COORDINATE MEP PENETRATIONS.",
+    "6. SAMPLE DRAWING - NOT FOR CONSTRUCTION."
+  ],
+  "expected_entity_categories": [
+    "wall",
+    "door",
+    "window",
+    "grid",
+    "column",
+    "fixture",
+    "furniture",
+    "dimension",
+    "room_tag",
+    "wall_type_tag",
+    "section_callout",
+    "detail_callout",
+    "schedule",
+    "title_block"
+  ],
+  "purpose": "Synthetic non-construction sample for OCR / vision / CAD parser validation."
+}
