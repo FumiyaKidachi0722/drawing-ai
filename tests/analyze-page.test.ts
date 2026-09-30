@@ -36,9 +36,18 @@ it('runs overview first and limits in-flight tiles to two with complete progress
   expect(started[0]).toBe('overview');
   expect(max).toBe(2);
   expect(analysis.elements).toHaveLength(1);
-  expect(progress).toHaveBeenLastCalledWith({ completed: 5, total: 5 });
+  expect(progress).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      completed: 5,
+      total: 5,
+      regions: expect.arrayContaining([
+        expect.objectContaining({ id: 'overview', status: 'succeeded', elementCount: 1 }),
+      ]),
+    }),
+  );
 });
 it('retains successful regions and flags incomplete results', async () => {
+  const progress = vi.fn();
   const analysis = await analyzePageJobs(
     [
       job('overview'),
@@ -49,11 +58,23 @@ it('retains successful regions and flags incomplete results', async () => {
     ],
     1,
     new AbortController().signal,
-    vi.fn(),
+    progress,
   );
   expect(analysis.elements).toHaveLength(1);
   expect(analysis.warnings.join(' ')).toContain('不完全');
   expect(analysis.warnings.join(' ')).toContain('timeout');
+  expect(progress).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      regions: expect.arrayContaining([
+        expect.objectContaining({
+          id: 'a',
+          status: 'failed',
+          error: 'timeout',
+          elementCount: null,
+        }),
+      ]),
+    }),
+  );
 });
 it('can recover with tiles if overview fails', async () => {
   const analysis = await analyzePageJobs(
@@ -104,6 +125,7 @@ it('aborts active tiles and does not start queued jobs or return partial data', 
   const controller = new AbortController();
   const queued = vi.fn(result);
   let started = 0;
+  const progress = vi.fn();
   const pending: AnalysisJob['run'] = async (signal) => {
     started++;
     return new Promise((_, reject) => {
@@ -116,13 +138,16 @@ it('aborts active tiles and does not start queued jobs or return partial data', 
     [job('overview'), job('a', pending), job('b', pending), job('c', queued)],
     1,
     controller.signal,
-    vi.fn(),
+    progress,
   );
   const rejected = expect(work).rejects.toMatchObject({ name: 'AbortError' });
   await vi.waitFor(() => expect(started).toBe(2));
   controller.abort();
   await rejected;
   expect(queued).not.toHaveBeenCalled();
+  expect(
+    progress.mock.lastCall?.[0].regions.map((region: { status: string }) => region.status),
+  ).toEqual(['succeeded', 'cancelled', 'cancelled', 'pending']);
 });
 it('makes no request if already cancelled', async () => {
   const controller = new AbortController();

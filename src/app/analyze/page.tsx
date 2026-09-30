@@ -4,9 +4,17 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { useEffect, useRef, useState } from 'react';
 
 import { AnalysisPanel } from '@/components/analysis/analysis-panel';
+import {
+  DEFAULT_ELEMENT_FILTERS,
+  type ElementFilters,
+  filterElements,
+} from '@/components/analysis/element-filters';
 import { useDrawingSession } from '@/components/drawing/drawing-session';
 import { DrawingViewer } from '@/components/drawing/drawing-viewer';
-import type { AnalysisProgress } from '@/features/drawing-analysis/application/analyze-page';
+import type {
+  AnalysisProgress,
+  AnalysisRegion,
+} from '@/features/drawing-analysis/application/analyze-page';
 import type { DrawingAnalysis } from '@/features/drawing-analysis/domain/drawing-analysis';
 import { analyzePageImage } from '@/lib/image/analyze-page-image';
 import { loadPdf, prepareImage, renderPageToImage } from '@/lib/pdf/render-page-to-image';
@@ -19,9 +27,12 @@ export default function AnalyzePage() {
   const [image, setImage] = useState<{ blob: Blob; page: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [results, setResults] = useState<Record<number, DrawingAnalysis>>({});
+  const [filters, setFilters] = useState<ElementFilters>(DEFAULT_ELEMENT_FILTERS);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<AnalysisProgress | null>(null);
+  const [reports, setReports] = useState<Record<number, AnalysisProgress>>({});
+  const [region, setRegion] = useState<AnalysisRegion | null>(null);
   const [error, setError] = useState('');
   const lock = useRef(false);
   const requestRef = useRef<AbortController | null>(null);
@@ -102,8 +113,17 @@ export default function AnalyzePage() {
     const controller = new AbortController();
     requestRef.current = controller;
     setProgress(null);
+    setRegion(null);
+    setReports((previous) => {
+      const next = { ...previous };
+      delete next[page];
+      return next;
+    });
     try {
-      const parsed = await analyzePageImage(image.blob, page, controller.signal, setProgress);
+      const parsed = await analyzePageImage(image.blob, page, controller.signal, (update) => {
+        setProgress(update);
+        setReports((previous) => ({ ...previous, [page]: update }));
+      });
       controller.signal.throwIfAborted();
       setResults((previous) => ({ ...previous, [page]: parsed }));
       setSelected(null);
@@ -132,6 +152,10 @@ export default function AnalyzePage() {
     );
   }
   const analysis = results[page] || null;
+  const visibleElements = filterElements(analysis?.elements ?? [], filters);
+  const visibleSelected = visibleElements.some((element) => element.id === selected)
+    ? selected
+    : null;
   return (
     <main className="workspace">
       <div className="workspace-toolbar">
@@ -177,7 +201,7 @@ export default function AnalyzePage() {
         <section className="viewer-panel">
           <div className="viewer-heading">
             <span>DRAWING / {String(page).padStart(2, '0')}</span>
-            <span>正規化座標 · 位置をクリックして選択</span>
+            <span>枠に触れるとラベル表示 · クリックで選択</span>
           </div>
           {loading ? (
             <div className="viewer-loading" role="status">
@@ -186,9 +210,13 @@ export default function AnalyzePage() {
           ) : image && image.page === page ? (
             <DrawingViewer
               blob={image.blob}
-              elements={analysis?.elements || []}
-              selected={selected}
-              onSelect={setSelected}
+              elements={visibleElements}
+              selected={visibleSelected}
+              region={region}
+              onSelect={(id) => {
+                setRegion(null);
+                setSelected(id);
+              }}
             />
           ) : (
             <div className="viewer-loading">プレビューを表示できません。</div>
@@ -200,6 +228,7 @@ export default function AnalyzePage() {
               onClick={() => {
                 setPage(page - 1);
                 setSelected(null);
+                setRegion(null);
               }}
             >
               前へ
@@ -213,6 +242,7 @@ export default function AnalyzePage() {
               onClick={() => {
                 setPage(page + 1);
                 setSelected(null);
+                setRegion(null);
               }}
             >
               次へ
@@ -220,10 +250,35 @@ export default function AnalyzePage() {
           </div>
         </section>
         <AnalysisPanel
+          key={page}
           analysis={analysis}
-          selected={selected}
-          onSelect={setSelected}
-          onSave={(element) =>
+          filters={filters}
+          visibleElements={visibleElements}
+          onFiltersChange={(next) => {
+            setFilters(next);
+            setRegion(null);
+            if (
+              !filterElements(analysis?.elements ?? [], next).some(
+                (element) => element.id === selected,
+              )
+            ) {
+              setSelected(null);
+            }
+          }}
+          progress={reports[page]}
+          onRegionSelect={(value) => {
+            setRegion(value);
+            setSelected(null);
+          }}
+          selected={visibleSelected}
+          onSelect={(id) => {
+            setRegion(null);
+            setSelected(id);
+          }}
+          onSave={(element) => {
+            if (filterElements([element], filters).length === 0) {
+              setSelected(null);
+            }
             setResults((previous) => ({
               ...previous,
               [page]: {
@@ -232,8 +287,8 @@ export default function AnalyzePage() {
                   el.id === element.id ? element : el,
                 ),
               },
-            }))
-          }
+            }));
+          }}
         />
       </div>
     </main>

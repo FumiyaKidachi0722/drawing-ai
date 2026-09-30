@@ -1,27 +1,44 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
+import type {
+  AnalysisProgress,
+  AnalysisRegion,
+} from '@/features/drawing-analysis/application/analyze-page';
+import { reviewReasons } from '@/features/drawing-analysis/domain/analysis-review';
 import {
   type DrawingAnalysis,
   type DrawingElement,
   serializeAnalysis,
 } from '@/features/drawing-analysis/domain/drawing-analysis';
 
+import { AnalysisDetails } from './analysis-details';
 import { AnalysisEditor } from './analysis-editor';
+import { ElementFilterControls, type ElementFilters } from './element-filters';
 
 export function AnalysisPanel({
   analysis,
   selected,
   onSelect,
   onSave,
+  progress,
+  onRegionSelect,
+  filters,
+  onFiltersChange,
+  visibleElements,
 }: {
+  filters: ElementFilters;
+  onFiltersChange: (filters: ElementFilters) => void;
+  visibleElements: DrawingElement[];
+  progress?: AnalysisProgress;
+  onRegionSelect?: (region: AnalysisRegion | null) => void;
   analysis: DrawingAnalysis | null;
   selected: string | null;
   onSelect: (id: string) => void;
   onSave: (element: DrawingElement) => void;
 }) {
   const panel = useRef<HTMLElement>(null);
-  const element = analysis?.elements.find((el) => el.id === selected);
+  const element = visibleElements.find((el) => el.id === selected);
   useEffect(() => {
     panel.current
       ?.querySelector('[aria-pressed="true"]')
@@ -51,6 +68,7 @@ export function AnalysisPanel({
         </button>
       </div>
       <p className="notice">AI の結果は確認候補です。必ず人の目で確認してください。</p>
+      <AnalysisDetails analysis={analysis} progress={progress} onRegionSelect={onRegionSelect} />
       {!analysis ? (
         <div className="empty-state">
           <span>⌕</span>
@@ -70,8 +88,17 @@ export function AnalysisPanel({
             </p>
           ))}
           {analysis.elements.length === 0 && <p>抽出要素はありません。</p>}
+          <ElementFilterControls
+            filters={filters}
+            onChange={onFiltersChange}
+            visibleCount={visibleElements.length}
+            total={analysis.elements.length}
+          />
+          {visibleElements.length === 0 && analysis.elements.length > 0 && (
+            <p>条件に一致する要素はありません。フィルターを変更してください。</p>
+          )}
           <div className="result-list">
-            {analysis.elements.map((el) => (
+            {visibleElements.map((el) => (
               <button
                 key={el.id}
                 className={`analysis-item ${selected === el.id ? 'selected' : ''}`}
@@ -93,6 +120,9 @@ export function AnalysisPanel({
                     {el.properties.areaSqm === null ? '不明' : `${el.properties.areaSqm} m²`}
                   </p>
                 )}
+                {reviewReasons(el).length > 0 && (
+                  <p className="uncertain">要確認: {reviewReasons(el).join(' ／ ')}</p>
+                )}
                 <small className={el.confidence === null || el.confidence < 0.7 ? 'uncertain' : ''}>
                   AI confidence（自己申告）:{' '}
                   {el.confidence === null ? '不明' : el.confidence.toFixed(2)}
@@ -104,6 +134,25 @@ export function AnalysisPanel({
           <p className="fine-print">
             AI confidence はモデルの自己申告値で、正確性の保証ではありません。
           </p>
+          {element && (
+            <details className="element-details" key={`details-${element.id}`}>
+              <summary>選択した要素の詳細</summary>
+              <dl>
+                <dt>ID</dt>
+                <dd>{element.id}</dd>
+                <dt>位置（ページ全体に対する0〜1の座標）</dt>
+                <dd>{JSON.stringify(element.bbox)}</dd>
+                {Object.entries(element.properties).map(([name, value]) => (
+                  <div key={name}>
+                    <dt>{name}</dt>
+                    <dd>{value ?? '未取得'}</dd>
+                  </div>
+                ))}
+                <dt>AIの補足</dt>
+                <dd>{element.notes ?? 'なし'}</dd>
+              </dl>
+            </details>
+          )}
           {element && (
             <AnalysisEditor
               key={`${analysis.pageNumber}-${element.id}`}

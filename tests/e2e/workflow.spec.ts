@@ -63,6 +63,34 @@ for (const format of ['png', 'jpeg'] as const) {
     await page.getByRole('button', { name: '解析開始', exact: true }).click();
     const box = page.getByTestId('bbox-test-wall-01');
     await expect(box).toBeVisible();
+    await expect(page.getByText('検出 1件 ／ 要確認 0件')).toBeVisible();
+    await page.getByLabel('要確認のみ表示').check();
+    await expect(
+      page.getByText('条件に一致する要素はありません。フィルターを変更してください。'),
+    ).toBeVisible();
+    await expect(box).not.toBeVisible();
+    await page.getByLabel('要確認のみ表示').uncheck();
+    await expect(box).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(box.locator('span')).toBeHidden();
+    await box.hover();
+    await expect(box.locator('span')).toBeVisible();
+    await page.mouse.move(0, 0);
+    await box.focus();
+    await expect(box.locator('span')).toBeVisible();
+    await page.getByLabel('confidenceで絞り込み').selectOption('0.7');
+    await expect(box).not.toBeVisible();
+    await page.getByRole('button', { name: 'フィルターをリセット' }).click();
+    await page.getByText('type別表示（複数選択）', { exact: true }).click();
+    await page.getByLabel('wall', { exact: true }).uncheck();
+    await expect(box).not.toBeVisible();
+    await page.getByLabel('wall', { exact: true }).check();
+    await expect(box).toBeVisible();
+    await page.getByText('直近の解析状況：', { exact: false }).click();
+    await page.getByRole('button', { name: 'ページ全体の位置' }).click();
+    await expect(page.getByRole('img', { name: 'ページ全体の範囲' })).toBeVisible();
+    await page.getByRole('button', { name: '領域の強調を解除' }).click();
+    await expect(page.getByRole('img', { name: 'ページ全体の範囲' })).not.toBeVisible();
     const item = page.getByRole('button', { name: /AI confidence/ });
     await item.click();
     await expect(box).toHaveAttribute('aria-pressed', 'true');
@@ -72,12 +100,18 @@ for (const format of ['png', 'jpeg'] as const) {
     await expect(item).toContainText('W-03');
     await box.click();
     await expect(item).toHaveAttribute('aria-pressed', 'true');
+    await page.getByLabel('wall', { exact: true }).uncheck();
+    await expect(box).not.toBeVisible();
+    await expect(page.getByLabel('label', { exact: true })).not.toBeVisible();
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'JSON Export' }).click();
     const download = await downloadPromise;
     const result = JSON.parse(await readFile((await download.path())!, 'utf8'));
     expect(result.elements[0].label).toBe('W-03');
     expect(result.elements[0].properties.thicknessMm).toBe(15);
+    await page.getByRole('button', { name: 'フィルターをリセット' }).click();
+    await expect(box).toBeVisible();
+    await expect(box).toHaveAttribute('aria-pressed', 'false');
     if (format === 'png') {
       await page.screenshot({ path: 'docs/screenshot.png', fullPage: true });
     }

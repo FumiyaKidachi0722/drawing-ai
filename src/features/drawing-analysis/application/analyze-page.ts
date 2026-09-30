@@ -8,7 +8,15 @@ export type AnalysisJob = {
   view: AnalysisView;
   run: (signal: AbortSignal) => Promise<DrawingAnalysis>;
 };
-export type AnalysisProgress = { completed: number; total: number };
+export type AnalysisRegion = {
+  id: string;
+  label: string;
+  view: AnalysisView;
+  status: 'pending' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+  elementCount: number | null;
+  error: string | null;
+};
+export type AnalysisProgress = { completed: number; total: number; regions: AnalysisRegion[] };
 export class AnalysisRequestError extends Error {
   constructor(
     message: string,
@@ -35,23 +43,44 @@ export async function analyzePageJobs(
   }
   const parts: (AnalysisPart | undefined)[] = new Array(jobs.length);
   const failures: string[] = new Array(jobs.length);
-  let completed = 0;
+  const regions: AnalysisRegion[] = jobs.map((job, index) => ({
+    id: job.id,
+    label: index === 0 ? 'ページ全体' : `タイル ${index}`,
+    view: job.view,
+    status: 'pending',
+    elementCount: null,
+    error: null,
+  }));
+  function report() {
+    onProgress({
+      completed: regions.filter((r) => r.status === 'succeeded' || r.status === 'failed').length,
+      total: jobs.length,
+      regions: regions.map((region) => ({ ...region })),
+    });
+  }
   let fatal: Error | undefined;
   let firstError: Error | undefined;
   async function run(index: number) {
     controller.signal.throwIfAborted();
     const job = jobs[index];
+    regions[index].status = 'running';
+    report();
     try {
       const result = DrawingAnalysisSchema.parse(await job.run(controller.signal));
       if (result.pageNumber !== pageNumber) {
         throw new Error('解析結果のページ番号が一致しません。');
       }
       parts[index] = { id: job.id, view: job.view, analysis: result };
+      regions[index].status = 'succeeded';
+      regions[index].elementCount = result.elements.length;
     } catch (error) {
       if (controller.signal.aborted) {
+        regions[index].status = 'cancelled';
         throw error;
       }
       const message = error instanceof Error ? error.message : '解析に失敗しました。';
+      regions[index].status = 'failed';
+      regions[index].error = message;
       firstError ??= new Error(message);
       failures[index] = `${index === 0 ? 'ページ全体' : `タイル ${index}`}の解析に失敗: ${message}`;
       if (error instanceof AnalysisRequestError && [401, 403, 429, 503].includes(error.status)) {
@@ -59,14 +88,11 @@ export async function analyzePageJobs(
         controller.abort();
       }
     } finally {
-      completed += 1;
-      if (!signal.aborted) {
-        onProgress({ completed, total: jobs.length });
-      }
+      report();
     }
   }
   try {
-    onProgress({ completed: 0, total: jobs.length });
+    report();
     await run(0);
     let next = 1;
     async function worker() {

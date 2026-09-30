@@ -293,6 +293,8 @@ h3 {
   min-height: 5px;
 }
 .bbox span {
+  visibility: hidden;
+  pointer-events: none;
   position: absolute;
   left: -1px;
   bottom: 100%;
@@ -493,4 +495,97 @@ h3 {
   .toolbar-actions {
     flex-wrap: wrap;
   }
+}
+
+.analysis-details {
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+  margin-bottom: 16px;
+}
+.analysis-details summary,
+.element-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.analysis-details ul {
+  padding-left: 20px;
+}
+.analysis-details li {
+  margin: 8px 0;
+}
+.review-filter {
+  display: block;
+  margin: 12px 0;
+}
+.element-details {
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.element-details dt {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 8px;
+}
+.element-details dd {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.analysis-region {
+  position: absolute;
+  border: 3px dashed #bd4f12;
+  background: #f4a34022;
+  pointer-events: none;
+  z-index: 3;
+}
+.analysis-region span {
+  background: #8c390c;
+  color: white;
+  padding: 4px 8px;
+}
+
+.bbox:hover,
+.bbox:focus {
+  z-index: 3;
+  border-color: #ac6200;
+}
+.bbox:hover span,
+.bbox:focus span,
+.bbox.selected span {
+  visibility: visible;
+}
+.element-filters {
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+  margin: 12px 0;
+}
+.element-filters summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.type-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.type-filters label {
+  overflow-wrap: anywhere;
+}
+.filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.confidence-filter {
+  display: block;
+  margin: 12px 0;
+}
+.confidence-filter select {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
 }
