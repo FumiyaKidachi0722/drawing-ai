@@ -3,6 +3,7 @@ import {
   type AnalysisView,
   AnalysisViewSchema,
 } from '@/features/drawing-analysis/domain/analysis-view';
+import { resolveProviderStatus } from '@/features/drawing-analysis/domain/provider-mode';
 import { AnalysisError } from '@/features/drawing-analysis/infrastructure/ai/drawing-analyzer';
 import { OpenAIDrawingAnalyzer } from '@/features/drawing-analysis/infrastructure/ai/openai-drawing-analyzer';
 import { TestDrawingAnalyzer } from '@/features/drawing-analysis/infrastructure/ai/test-drawing-analyzer';
@@ -73,8 +74,8 @@ export async function POST(request: Request) {
     if (!matchesSignature(bytes, image.type)) {
       throw new AnalysisError('画像の内容と形式が一致しません。', 400);
     }
-    const provider = process.env.DRAWING_ANALYZER_PROVIDER || 'test';
-    if (!['test', 'openai'].includes(provider)) {
+    const provider = resolveProviderStatus(process.env.DRAWING_ANALYZER_PROVIDER);
+    if (provider === 'invalid') {
       throw new AnalysisError('Provider の設定が不正です。', 503);
     }
     const analyzer =

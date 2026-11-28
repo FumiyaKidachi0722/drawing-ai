@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" font-family="Arial, Helvetica, sans-serif">
+  <title>架空のサンプル平面図 / Fictional sample floor plan</title>
+  <desc>Drawing AI のデモ用に新規作成した架空の平面図です。実在の建物・顧客の図面ではなく、外部の素材も使っていません。</desc>
+  <rect width="1200" height="800" fill="#ffffff" />
+  <g fill="#19302c">
+    <text x="100" y="52" font-size="22" font-weight="700">SAMPLE FLOOR PLAN (FICTIONAL)</text>
+    <text x="100" y="76" font-size="15" fill="#667671">架空のサンプル平面図 / 1:100 / 単位 mm</text>
+  </g>
+
+  <!-- Walls: outer wall and partitions -->
+  <g fill="none" stroke="#19302c" stroke-linecap="square">
+    <rect x="100" y="90" width="900" height="550" stroke-width="10" />
+    <!-- vertical partition with a door opening (y 470-560) -->
+    <path d="M600 90 V470 M600 560 V640" stroke-width="6" />
+    <!-- horizontal partition on the left side -->
+    <path d="M100 400 H600" stroke-width="6" />
+  </g>
+
+  <!-- Door D01: leaf and swing arc -->
+  <g fill="none" stroke="#19302c" stroke-width="2">
+    <path d="M600 560 H690" />
+    <path d="M690 560 A90 90 0 0 0 600 470" stroke-dasharray="6 5" />
+  </g>
+  <text x="705" y="585" font-size="18" fill="#19302c">D01</text>
+
+  <!-- Window WD1 on the top wall -->
+  <g stroke="#19302c" fill="#ffffff">
+    <rect x="700" y="84" width="180" height="22" stroke-width="2" />
+    <path d="M700 95 H880" stroke-width="1" />
+  </g>
+  <text x="763" y="136" font-size="18" fill="#19302c">WD1</text>
+
+  <!-- Room labels -->
+  <g fill="#19302c" text-anchor="middle">
+    <text x="800" y="330" font-size="26" font-weight="700">LIVING</text>
+    <text x="800" y="360" font-size="20">101</text>
+    <text x="350" y="530" font-size="26" font-weight="700">BEDROOM</text>
+    <text x="350" y="560" font-size="20">102</text>
+  </g>
+  <g fill="#19302c" text-anchor="start">
+    <text x="130" y="150" font-size="20" font-weight="700">STUDY</text>
+    <text x="130" y="176" font-size="18">103</text>
+  </g>
+
+  <!-- Wall tag W-01 with a leader line to the partition wall -->
+  <text x="250" y="290" font-size="30" fill="#19302c">W-01 GB-R 12.5</text>
+  <path d="M390 304 V400" fill="none" stroke="#19302c" stroke-width="1.5" />
+  <circle cx="390" cy="400" r="5" fill="#19302c" />
+
+  <!-- Dimensions -->
+  <g fill="none" stroke="#19302c" stroke-width="1.5">
+    <path d="M100 690 H600 M600 690 H1000" />
+    <path d="M100 680 V700 M600 680 V700 M1000 680 V700" />
+    <path d="M100 735 H1000 M100 725 V745 M1000 725 V745" />
+  </g>
+  <g fill="#19302c" font-size="20" text-anchor="middle">
+    <text x="350" y="682">4500</text>
+    <text x="800" y="682">3600</text>
+    <text x="550" y="727">8100</text>
+  </g>
+
+  <text x="100" y="784" font-size="13" fill="#667671">この図は Drawing AI のデモ用に作成した架空の図面です。実在の建物を表すものではありません。</text>
+</svg>
