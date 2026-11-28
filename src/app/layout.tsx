@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { DrawingSession } from '@/components/drawing/drawing-session';
+import { ProviderBadge, ProviderStatusProvider } from '@/components/provider/provider-status';
 
 export const metadata: Metadata = {
   title: '建築図面 AI Analyzer',
@@ -13,15 +14,20 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="ja">
       <body>
-        <DrawingSession>
-          <header className="app-header">
-            <Link href="/" className="brand">
-              <span className="brand-mark">⌑</span> 建築図面 <strong>AI Analyzer</strong>
-            </Link>
-            <span className="badge">RESEARCH PREVIEW</span>
-          </header>
-          {children}
-        </DrawingSession>
+        <ProviderStatusProvider>
+          <DrawingSession>
+            <header className="app-header">
+              <Link href="/" className="brand">
+                <span className="brand-mark">⌑</span> 建築図面 <strong>AI Analyzer</strong>
+              </Link>
+              <div className="header-badges">
+                <ProviderBadge />
+                <span className="badge">RESEARCH PREVIEW</span>
+              </div>
+            </header>
+            {children}
+          </DrawingSession>
+        </ProviderStatusProvider>
       </body>
     </html>
   );

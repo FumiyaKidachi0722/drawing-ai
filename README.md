@@ -15,11 +15,11 @@ cp .env.local.example .env.local
 npm run dev
 ```
 
-http://127.0.0.1:3000 を開きます。初期設定は Test Provider のため API キーは不要です。PDF.js worker・日本語文字マップ・代替フォントは `npm ci` / `npm install` の postinstall で public にコピーします。
+http://127.0.0.1:3000 を開き、「サンプル図面で試す」を押すと、API キーなしで一通りの操作を試せます（下記「操作」）。初期設定は Test Provider のため API キーは不要です。PDF.js worker・日本語文字マップ・代替フォントは `npm ci` / `npm install` の postinstall で public にコピーします。
 
 ## Provider 設定
 
-`.env.local` を編集し、開発サーバーを再起動してください。
+`.env.local` を編集し、開発サーバーを再起動してください。現在のモードは画面右上のバッジ（「固定サンプル（Test Provider）」または「実API（OpenAI連携）」）と、各画面の説明欄に常に表示されます。サーバーの設定は `GET /api/provider`（`{"provider":"test"|"openai"|"invalid"}`。キーは返しません）から取得します。
 
 ### Test Provider
 
@@ -43,12 +43,23 @@ OPENAI_MODEL=gpt-6-luna
 
 ## 操作
 
-1. PDF / PNG / JPEG を選択、またはドロップ（最大20 MB）。
-2. 「解析画面へ」で図面を表示。PDF は前へ・次へでページ切替。
-3. 「解析開始」。表示中のページを全体画像と重なり付きの拡大タイルに分けて解析します。進捗を表示し、「中止」で停止できます。
-4. 結果一覧または Bounding Box をクリックして相互選択。
-5. type / label / material / thicknessMm / dimensionMm / roomName / roomNumber / areaSqm / normalizedText / notes を編集し「変更を保存」。空欄は null。rawTextはOCR原文として読み取り専用で表示します。
-6. JSON Export で現在ページの修正済み結果を取得。
+### まず試す（サンプル図面）
+
+トップの「サンプル図面で試す」を1回押すと、同梱の架空の平面図（`public/samples/fictional-floor-plan-sample.png`）を読み込み、そのまま解析まで進みます。Test Provider（固定サンプル）のときだけ自動で解析を始めます。実API（OpenAI連携）のときは API 利用料が発生するため、読み込み後に「解析開始」を自分で押します。
+
+Test Provider は画像の内容を解析せず、壁記号 W-01 の固定結果を返します。サンプル図面は、その固定の枠がちょうど図面内の「W-01 GB-R 12.5」に重なるように作ってあります。自分の図面を選んだ場合は、同じ固定の枠が図面と無関係な位置に出ます（実AIの結果ではありません）。
+
+サンプル図面は、このデモのために新規に作成した架空の平面図です（実在の建物・顧客の図面、外部の素材は使っていません）。元データは同じ場所の `fictional-floor-plan-sample.svg` で、PNG はその SVG を 1200×800 で書き出したものです。`public/samples/building-plan-pro-sample-*` は出所が記録されていないため、アプリからは参照していません。
+
+### 手順
+
+画面上部に「解析する → 候補を確認 → 項目を修正 → JSONを出力」の手順と、次の操作が表示されます。
+
+1. PDF / PNG / JPEG を選択、またはドロップ（最大20 MB）。「解析画面へ」で図面を表示。PDF は前へ・次へでページ切替。
+2. 「解析開始」。表示中のページを全体画像と重なり付きの拡大タイルに分けて解析します。進捗を表示し、「中止」で停止できます。
+3. 結果一覧または Bounding Box をクリックして相互選択。選んだ候補の直下に修正フォームが開きます。
+4. type / label / material / thicknessMm / dimensionMm / roomName / roomNumber / areaSqm / normalizedText / notes を編集し「変更を保存」。空欄は null。rawTextはOCR原文として読み取り専用で表示します。
+5. 結果パネル右上の「JSON Export」で現在ページの修正済み結果を取得。
 
 ページごとの結果・修正は画面内に保持します。再解析するとそのページの修正を上書きします。別の図面への移動・再読み込みで解析結果は失われます。
 
@@ -67,7 +78,8 @@ Browser: local bbox → page bbox → IoU + rawText merge
 Result panel ↔ Bounding boxes → manual edit → JSON export
 ```
 
-- `src/app`: `/`, `/analyze`, `/api/analyze`
+- `src/app`: `/`, `/analyze`, `/api/analyze`, `/api/provider`
+- `src/components/provider`: 解析モード（固定サンプル／実API）のバッジ・説明
 - `src/components/drawing`: アップロード、セッション、図面と枠の表示
 - `src/components/analysis`: 結果一覧、修正、エクスポート
 - `src/features/drawing-analysis/domain`: 共通型・Zod・座標変換
@@ -92,7 +104,7 @@ npm run build
 
 本番ビルドには Webpack を使用します。この検証環境では Turbopack の CSS 処理にポート利用エラーが発生したためです。開発サーバーは Turbopack で動作確認済みです。
 
-E2E はポート3100・専用出力先 `.next-e2e` で独立した開発サーバーを Test Provider 設定で起動します。通常の開発サーバーと同時に利用できます。外部 AI の呼び出しはありません。PNG・JPEG のアップロード、解析、相互選択、修正とダウンロード内容、2ページPDFの表示・切替・結果保持、破損PDF、API入力エラーを検証します。スクリーンショットを `docs/screenshot.png` に保存します。
+E2E はポート3100（使用中なら `E2E_PORT=3200 npm run test:e2e`）・専用出力先 `.next-e2e` で独立した開発サーバーを Test Provider 設定で起動します。通常の開発サーバーと同時に利用できます。外部 AI の呼び出しはありません。PNG・JPEG のアップロード、解析、相互選択、修正とダウンロード内容、2ページPDFの表示・切替・結果保持、破損PDF、API入力エラーを検証します。「サンプル図面で試す」から修正済みJSON出力までの1クリック導線、固定サンプルと実API（API応答はスタブ）の表示の区別、実APIモードで自動解析しないことも検証し、その画面を `docs/screenshot.png` に保存します。
 
 単体・コンポーネントテストはスキーマ、範囲外bbox、重複ID、座標変換、ファイル検証、選択、編集、出力、APIの不正入力・サイズ制限・キー未設定・空/不正出力・タイムアウト・Rate Limitを対象とします。
 

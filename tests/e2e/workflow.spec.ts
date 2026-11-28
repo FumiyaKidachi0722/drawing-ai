@@ -112,11 +112,72 @@ for (const format of ['png', 'jpeg'] as const) {
     await page.getByRole('button', { name: 'フィルターをリセット' }).click();
     await expect(box).toBeVisible();
     await expect(box).toHaveAttribute('aria-pressed', 'false');
-    if (format === 'png') {
-      await page.screenshot({ path: 'docs/screenshot.png', fullPage: true });
-    }
   });
 }
+test('sample trial: one click to analysis, review, edit and JSON export', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('provider-badge')).toContainText('固定サンプル（Test Provider）');
+  await expect(page.getByTestId('provider-notice')).toContainText('実AIの結果ではありません');
+  await page.getByRole('button', { name: /サンプル図面で試す/ }).click();
+  // No "解析開始" click: the fixed sample analysis starts by itself.
+  const box = page.getByTestId('bbox-test-wall-01');
+  await expect(box).toBeVisible();
+  await expect(page.getByText(/サンプル図面（架空の平面図/)).toBeVisible();
+  await expect(page.getByTestId('provider-badge')).toContainText('固定サンプル（Test Provider）');
+  await expect(page.getByTestId('result-source')).toContainText(
+    '固定サンプルの結果です。実AIの結果ではありません。',
+  );
+  const current = page.locator('.workflow [aria-current="step"]');
+  await expect(current).toContainText('候補を確認');
+  await expect(page.getByText(/候補をクリックすると/)).toBeVisible();
+  await expect(page.getByRole('button', { name: '変更を保存' })).toHaveCount(0);
+  // The fixed W-01 box lands on the W-01 tag of the bundled sample drawing.
+  const image = await page.getByAltText('解析対象の図面').boundingBox();
+  const frame = await box.boundingBox();
+  expect(frame!.x - image!.x).toBeCloseTo(image!.width * 0.2, -1);
+  expect(frame!.y - image!.y).toBeCloseTo(image!.height * 0.3, -1);
+  await box.click();
+  await expect(current).toContainText('項目を修正');
+  await page.getByLabel('label', { exact: true }).fill('W-01A');
+  await page.getByLabel('thicknessMm').fill('15');
+  await page.getByRole('button', { name: '変更を保存' }).click();
+  await expect(page.getByText(/この画面内のみ/)).toBeVisible();
+  await expect(current).toContainText('JSONを出力');
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'JSON Export' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe('drawing-page-1.json');
+  const result = JSON.parse(await readFile((await download.path())!, 'utf8'));
+  expect(result.elements[0].label).toBe('W-01A');
+  expect(result.elements[0].properties.thicknessMm).toBe(15);
+  expect(result.elements[0].rawText).toBe('W-01 GB-R 12.5');
+  await page.screenshot({ path: 'docs/screenshot.png', fullPage: true });
+});
+test('real API mode is shown and is never started without a click', async ({ page }) => {
+  let analyzeRequests = 0;
+  // Both endpoints are stubbed: no real OpenAI request can happen in this test.
+  await page.route('**/api/provider', (route) => route.fulfill({ json: { provider: 'openai' } }));
+  await page.route('**/api/analyze', (route) => {
+    analyzeRequests += 1;
+    return route.fulfill({ status: 503, json: { error: 'OPENAI_API_KEY が設定されていません。' } });
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('provider-badge')).toContainText('実API（OpenAI連携）');
+  await expect(page.getByTestId('provider-notice')).toContainText('API利用料が発生');
+  await page.getByRole('button', { name: /サンプル図面を開く/ }).click();
+  await expect(page.getByAltText('解析対象の図面')).toBeVisible();
+  await expect(page.getByTestId('provider-badge')).toContainText('実API（OpenAI連携）');
+  await expect(page.locator('.workflow [aria-current="step"]')).toContainText('解析する');
+  await expect(page.getByRole('button', { name: '解析開始', exact: true })).toBeEnabled();
+  await page.waitForTimeout(500);
+  expect(analyzeRequests).toBe(0);
+  await page.getByRole('button', { name: '解析開始', exact: true }).click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'OPENAI_API_KEY が設定されていません。' }),
+  ).toBeVisible();
+  await expect(page.getByText(/APIキー・モデル名と利用上限を確認/)).toBeVisible();
+  expect(analyzeRequests).toBe(1);
+});
 test('PDF pages retain separate analyses and edits', async ({ page }) => {
   await page.goto('/');
   await page
@@ -152,6 +213,7 @@ test('PDF pages retain separate analyses and edits', async ({ page }) => {
 test('direct access and corrupt files have recoverable errors', async ({ page }) => {
   await page.goto('/analyze');
   await expect(page.getByRole('link', { name: 'アップロードへ戻る' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /サンプル図面で試す/ })).toBeVisible();
   await page.goto('/');
   await page.getByLabel('図面ファイル').setInputFiles({
     name: 'broken.pdf',
